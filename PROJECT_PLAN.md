@@ -45,7 +45,7 @@ The first release uses on-device analysis. The choice between the local classifi
 | Action required / called in | An authorized counselor acknowledges the case and arranges an in-person check-in. |
 | Checked in / resolved | The counselor records completion and can add private case notes stored separately from the student's journal. |
 
-The dashboard shows the student's identity, recent 1–10 score trends over a proposed 7–14 day window, and recent `Concern` and `Alert` counts. Counselors use that context to prepare for the conversation.
+The proposed counselor case view shows the student's identity, recent 1–10 scores, and recent `Concern` and `Alert` counts. Use a 7–14 day window as a starting point for discussion. The dashboard metrics and role permissions are open decisions below.
 
 During onboarding, explain who can see the journal, which check-in details the school can see, and that an `Alert` can prompt a counselor to check in. After an alert case is created, show a calm in-app message explaining that the school counselor will follow up.
 
@@ -58,6 +58,39 @@ During onboarding, explain who can see the journal, which check-in details the s
 5. **Complete onboarding and prepare a pilot.** Add roster import, school SSO, password reset and optional alert emails, and the student onboarding and alert messages. Use a separate staging Worker, school databases, and R2 storage. Rehearse any required legacy import, review the alert workflow with school counselors, and test iOS and Android release builds.
 
 ## Decisions to confirm before the pilot
+
+### What should the dashboard track?
+
+| View | Candidates to evaluate |
+| --- | --- |
+| Counselor case queue | Open alerts by status, time waiting for review, assigned counselor, and the next follow-up action. Decide how to sort the queue and handle repeated alerts for the same student. |
+| Counselor student view | Recent 1–10 check-in scores, the timing and frequency of `Concern` and `Alert` flags, and prior follow-ups. Decide the default time window, how to show days without check-ins, and which staff can open identifiable records. Journal text stays encrypted with the student's key. |
+| School admin console | Roster import status, student account activation, and possible school-level counts of check-ins and case outcomes. Decide whether aggregates belong in the pilot and how to handle groups small enough to identify an individual. |
+
+For each metric we keep, record what decision it supports, how it is counted, its time window, and which roles can see it.
+
+### What use cases and modules should the app include?
+
+| Module | Candidate use cases |
+| --- | --- |
+| Student mobile app | Link a school account, read the privacy explanation, submit a scored journal entry, reopen past entries, and receive a message after an alert case opens. |
+| Counselor dashboard | Review an alert, see permitted student context, arrange a check-in, record the outcome, and add private case notes. Decide who takes ownership of a case and when it can be reassigned or reopened. |
+| School admin console | Set up a school, import or correct the student roster, invite staff, and manage staff roles. Decide who can perform each action. |
+| Shared backend services | Authenticate users, route requests to the correct school database, and send password resets and optional alert emails. Decide which functions need their own module as the app grows. |
+
+Use the legacy review to confirm which flows already exist. For each candidate, identify who starts it, what counts as success, and what should happen when it fails. Then agree which flows belong in the pilot.
+
+### How should we structure `console_users`, `users`, and `students`?
+
+| Candidate table | Proposed responsibility and open questions |
+| --- | --- |
+| `console_users` | Staff access to the web console. Decide whether this holds a separate staff identity or a staff role linked to a shared sign-in identity. Define how counselor and admin roles are assigned and whether a staff member can belong to more than one school. |
+| `users` | Application sign-in identities. Decide whether it covers only mobile users or everyone who signs in, and which fields belong in the authentication provider. Define how an account links to a school and to its app roles. |
+| `students` | The school's roster record for each student, including the encrypted name, email, and school-issued student ID. Define how an imported record exists before sign-up, how it is linked to a verified account, and what happens when a student leaves or transfers. |
+
+Work through two examples before writing migrations. Trace a rostered student from import to first sign-in and check-in, then trace a counselor from invitation to case resolution. For each, decide where the records live, which stable IDs connect them, what must be unique within a school, and how check-ins and alerts reference the student record. Confirm which records belong in a shared identity store and which stay in each school's D1 database.
+
+### Other pilot decisions
 
 - Choose the local classifier and agree how counselors will review flag behavior in English, Malay, and mixed-language entries.
 - Decide how students recover journal access after changing or losing a device, and confirm retention for check-ins, roster uploads, and counselor notes.
